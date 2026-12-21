@@ -2,9 +2,9 @@
 
 const base = new URL(self.registration.scope);
 const cachePrefix = 'rabota-03:' + base.pathname + ':';
-const cacheName = cachePrefix + '0.1.0';
+const cacheName = cachePrefix + '0.2.0';
 const index = new URL('./index.html', base);
-const assets = ['manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']
+const assets = ['calendar-config.js', 'google-calendar.js', 'drive-config.js', 'drive-backup.js', 'google-sync.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']
   .map(path => new URL(path, base).href);
 
 self.addEventListener('install', event => {

@@ -112,14 +112,21 @@ input,textarea{background:var(--surface);border-color:#92866d;min-height:46px}
 .scope-option:hover{background:var(--tint)}
 .time{min-width:90px}
 @media(prefers-reduced-motion:reduce){.fab svg{transition:none}}
+button:disabled{opacity:.62;cursor:default}
+.sync-trigger{margin-left:auto;font-size:14px}
+.sync-status{padding:10px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+.restore-link{margin-top:16px;padding-left:0}
+.restore-actions{display:flex;justify-content:flex-end;margin-top:12px}
 </style>
 </head>
 <body>
 <div class="frame">
 <header>
   <div class="tile" aria-hidden="true">03</div>
-  <div><p class="brand">РАБОТА</p><p class="version">0.1.0</p></div>
+  <div><p class="brand">РАБОТА</p><p class="version">0.2.0</p></div>
+  <button class="quiet sync-trigger" id="google-sync">Синхронизировать</button>
 </header>
+<p class="sub sync-status" id="sync-status" role="status" hidden></p>
 <main id="view"></main>
 <div class="fab-wrap">
   <div class="create-controls" id="create-controls">
@@ -142,7 +149,19 @@ input,textarea{background:var(--surface);border-color:#92866d;min-height:46px}
   <div class="dialog-head"><h2 id="scope-title">Повторяющееся событие</h2><button class="quiet" data-close>Закрыть</button></div>
   <div id="scope-options"></div>
 </dialog>
+<dialog id="restore-dialog" aria-labelledby="restore-title">
+  <div class="dialog-head"><h2 id="restore-title">Восстановление</h2><button class="quiet" data-close>Закрыть</button></div>
+  <p class="sub" role="status"></p>
+  <div class="restore-actions">
+    <button class="primary" id="restore-confirm" hidden>Подтвердить восстановление</button>
+  </div>
+</dialog>
 <div id="status" class="status" role="status" hidden></div>
+<script src="./calendar-config.js"></script>
+<script src="./google-calendar.js"></script>
+<script src="./drive-config.js"></script>
+<script src="./drive-backup.js"></script>
+<script src="./google-sync.js"></script>
 <script>
 'use strict';
 const view = document.querySelector('#view');
@@ -327,7 +346,8 @@ function noteCard(notes){
 function overview(){
   return '<p class="date">'+humanDate(today)+'</p><h1>Сегодня</h1>'+
     '<section class="section"><div class="section-head"><h2>События на сегодня</h2><button class="link" data-tab="calendar" data-today>Календарь</button></div>'+eventCard(dateRows(today),today)+'</section>'+
-    '<section class="section"><div class="section-head"><h2>Последняя заметка</h2><button class="link" data-tab="notes">Все заметки</button></div>'+noteCard(noteRows(1))+'</section>';
+    '<section class="section"><div class="section-head"><h2>Последняя заметка</h2><button class="link" data-tab="notes">Все заметки</button></div>'+noteCard(noteRows(1))+'</section>'+
+    '<button class="link restore-link" data-restore-backup>Восстановить из копии</button>';
 }
 function calendar(){
   const start = new Date(month);
@@ -446,6 +466,12 @@ function eventRule(fields){
     monthMode:fields.monthMode.value,
     until:ends==='until'?fields.until.value:null,count:ends==='count'?Number(fields.count.value):null};
 }
+function reminderField(entry) {
+  const reminder=entry ? entry.reminder ?? '' : 10;
+  const options=[['','Без напоминания'],[0,'В момент начала'],[5,'За 5 минут'],[10,'За 10 минут'],[15,'За 15 минут'],[30,'За 30 минут'],[60,'За 1 час'],[1440,'За 1 день']];
+  return '<label>Напоминание в Google Календаре<select name="reminder">'+options.map(([value,label])=>
+    '<option value="'+value+'"'+(value===reminder?' selected':'')+'>'+label+'</option>').join('')+'</select></label>';
+}
 function chooseEditor(kind,id,occurrence){
   toggleCreate(false);
   const entry=records[kind].find(item=>item.id===id);
@@ -477,7 +503,7 @@ function edit(kind,entry,scope='all',occurrence){
   const date=displayed?.date || (tab==='calendar' ? selected : today);
   document.querySelector('#editor-title').textContent=isEvent?'Событие':'Заметка';
   form.innerHTML='<label>Заголовок<input name="title" value="'+esc(displayed?.title)+'" required maxlength="160" autofocus></label>'+
-    (isEvent ? startEndFields(displayed,date)+
+    (isEvent ? startEndFields(displayed,date)+reminderField(displayed)+
       (scope==='one'?'':'<label>Повтор<select name="repeat">'+repeatOptions(date,displayed?.rule?.preset || 'none')+'</select></label>'+ruleFields(displayed?.rule,date)) :
       '<label>Текст<textarea name="body">'+esc(displayed?.body)+'</textarea></label>')+
     '<p class="error" id="form-error" role="alert" hidden></p>'+
@@ -515,8 +541,10 @@ function eventValues(fields,title){
       return null;
     }
   }
-  const values={title,date,endDate,allDay,start,end,rule};
-  if(rule?.until && recurrenceDates(values,rule.until).next().done){
+  const reminder=fields.reminder.value==='' ? null : Number(fields.reminder.value);
+  const timeZone=editing.entry?.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const values={title,date,endDate,allDay,start,end,rule,reminder,timeZone};
+  if(rule && recurrenceDates(values,rule.until || '9999-12-31').next().done){
     formError('До указанной даты нет ни одного повторения.');
     return null;
   }
@@ -545,6 +573,16 @@ function updateEntries(items, values, draft){
   }
   return true;
 }
+function writeRecords(update){
+  const operation=()=>{
+    const snapshot=readRecords();
+    const value=update(snapshot);
+    localStorage.setItem(storageKey,JSON.stringify(snapshot));
+    records=snapshot;
+    return value;
+  };
+  return navigator.locks ? navigator.locks.request(storageKey,operation) : operation();
+}
 async function commit(values){
   const draft=editing;
   if(draft.pending) return;
@@ -553,18 +591,7 @@ async function commit(values){
   buttons.forEach(button=>{button.disabled=true;});
   let changed=false;
   try {
-    const write=()=>{
-      const snapshot=readRecords();
-      if(!updateEntries(snapshot[draft.kind],values,draft)){
-        records=snapshot;
-        return;
-      }
-      localStorage.setItem(storageKey,JSON.stringify(snapshot));
-      records=snapshot;
-      changed=true;
-    };
-    if(navigator.locks) await navigator.locks.request(storageKey,write);
-    else write();
+    changed=await writeRecords(snapshot=>updateEntries(snapshot[draft.kind],values,draft));
   } catch {
     formError('Браузер не смог сохранить изменения. Попробуйте ещё раз.');
     return;
@@ -659,6 +686,17 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('Offline setup:',error));
 }
 refreshRecords();
+calendarBackup.setup({
+  records:()=>records,
+  write:writeRecords,
+  dates:recurrenceDates,
+  day:key=>fromKey(key).getDate(),
+  daysBetween:dayDifference,
+  shift:shiftDate,
+  weekday
+});
+driveBackup.setup({records:()=>records,write:writeRecords});
+googleSync.setup({records:()=>records,render});
 createOptions.querySelector('[data-edit="events"]').insertAdjacentHTML('afterbegin',icon('calendar'));
 createOptions.querySelector('[data-edit="notes"]').insertAdjacentHTML('afterbegin',icon('notes'));
 render();
