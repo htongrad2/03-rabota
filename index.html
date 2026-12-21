@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf7ed">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<title>03 РАБОТА</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;font:16px/1.45 system-ui,sans-serif;background:#f5f6f7;color:#20242a;--accent:#f6db83;--ink:#453505;--tint:#faedc1;--muted:#58616b;--line:#e4e7e9;--surface:#fff}
+body{margin:0;min-height:100dvh}
+button,input,textarea{font:inherit}
+button{color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+button,input,textarea{border-radius:12px}
+button{border:0;background:transparent}
+p,h1,h2,h3{margin:0}
+.frame{max-width:510px;margin:auto;min-height:100dvh;display:flex;flex-direction:column;background:#fcfcfc}
+header{display:flex;align-items:center;gap:12px;padding:calc(20px + env(safe-area-inset-top)) 20px 15px;border-bottom:1px solid var(--line);background:var(--surface)}
+.tile{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:14px;background:var(--accent);color:var(--ink);font-weight:750;font-size:23px;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+.brand{font-size:16px;font-weight:780;letter-spacing:.065em}
+.version{font-size:13px;color:var(--muted)}
+main{width:100%;flex:1;padding:26px 20px 30px}
+.date{font-size:14px;color:var(--muted);margin-bottom:4px}
+.date::first-letter{text-transform:uppercase}
+h1{font-size:clamp(30px,8vw,39px);line-height:1.13;letter-spacing:-.055em;font-weight:760}
+h2{font-size:18px;letter-spacing:-.02em}
+.section{margin-top:24px}
+.section-head,.monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.section-head{margin-bottom:8px}
+.link{padding:9px 0 9px 8px;min-height:44px;color:var(--ink);font-size:14px;font-weight:700}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:17px;overflow:hidden}
+.row{width:100%;display:flex;align-items:center;text-align:left;gap:13px;padding:13px 15px;border-radius:0;min-height:63px}
+.row + .row{border-top:1px solid var(--line)}
+.row:hover,.move:hover,.quiet:hover{background:#f2f4f4}
+.time{color:var(--ink);font-weight:700;background:var(--tint);padding:4px 7px;border-radius:7px;font-size:14px;min-width:51px;text-align:center;white-space:nowrap}
+.row-copy{display:grid;gap:3px;min-width:0}
+.row-copy strong{font-size:16px;line-height:1.27;overflow-wrap:anywhere}
+.sub{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.note-copy{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.empty{padding:15px;color:var(--muted);font-size:15px}
+.primary{min-height:44px;padding:10px 15px;background:var(--accent);color:var(--ink);font-weight:750;white-space:nowrap}
+.quiet,.move{min-height:44px;padding:8px 11px;color:var(--ink);font-weight:700}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;position:sticky;bottom:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);z-index:2}
+nav button{display:grid;justify-items:center;gap:4px;padding:8px 0;min-width:0;color:var(--muted);font-size:14px;font-weight:650}
+nav button[aria-current="page"]{color:var(--ink);background:var(--tint)}
+svg{width:21px;height:21px;display:block;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.monthbar{padding:7px 8px 4px}
+.monthbar h2{flex:1;text-align:center;text-transform:capitalize}
+.move{width:44px;display:grid;place-items:center;padding:0}
+.week,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
+.week{padding:3px 6px;color:var(--muted);font-size:13px}
+.days{padding:5px 6px 9px;gap:2px}
+.day{font-size:14px;border-radius:10px;display:grid;justify-items:center;align-content:center;gap:1px;min-height:44px;min-width:0}
+.day:hover{background:#f0f3f2}
+.day.muted{color:var(--muted)}
+.day[aria-current="date"]{color:var(--ink);font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.day[aria-pressed="true"]{background:var(--accent);color:var(--ink);font-weight:800}
+.mark{height:4px;width:4px;border-radius:50%;background:var(--ink)}
+.day:not(.has-event) .mark{visibility:hidden}
+dialog{max-width:430px;width:calc(100% - 24px);max-height:calc(100dvh - 24px);margin:auto;padding:20px;border:1px solid var(--line);border-radius:22px;color:inherit;overflow:auto;box-shadow:0 12px 60px #171e2224}
+dialog::backdrop{background:#18212765}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+form{display:grid;gap:12px}
+label{display:grid;gap:5px;font-weight:650;font-size:14px;min-width:0}
+input,textarea{background:#fff;width:100%;padding:11px;border:1px solid #c9cfd2;color:inherit}
+textarea{min-height:150px;resize:vertical}
+.fields{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px}
+.actions{display:flex;justify-content:space-between;gap:8px;margin-top:3px}
+.danger{color:#8f282b}
+.status{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:#262a2d;color:white;border-radius:10px;padding:9px 14px;z-index:3;max-width:90%;font-size:14px}
+@media(min-width:560px){body{padding:24px 12px}.frame{min-height:calc(100dvh - 48px);border:1px solid var(--line);border-radius:25px;overflow:clip;box-shadow:0 10px 45px #1720270b}main{padding-inline:24px}header{padding-inline:24px}}
+:root{background:#f2eee2;--accent:#f6db83;--ink:#453505;--tint:#faedc1;--surface:#fffdf6;--line:#ebe3cd;--muted:#5e5541;--panel-bg:#faf7ed}
+.frame{background:var(--panel-bg);position:relative}
+header,nav{background:var(--surface)}
+nav{min-height:77px;gap:4px;padding-top:8px;padding-inline:12px}
+nav button{background:transparent!important;gap:3px;padding:2px 0}
+.nav-icon{display:grid;place-items:center;width:64px;height:32px;border-radius:20px}
+nav button[aria-current="page"] .nav-icon{background:var(--tint)}
+.tile{border-radius:16px}
+.card{border-radius:20px}
+main{padding-bottom:85px}
+.fab-wrap{position:sticky;bottom:calc(89px + env(safe-area-inset-bottom));height:0;display:flex;justify-content:flex-end;z-index:3;pointer-events:none}
+.create-controls{position:absolute;bottom:0;right:17px;display:grid;justify-items:end;gap:9px;pointer-events:auto}
+.fab{width:56px;height:56px;display:grid;place-items:center;border-radius:17px;background:var(--accent);color:var(--ink);box-shadow:0 3px 9px #111b152a}
+.fab svg{width:25px;height:25px;transition:transform .15s ease}
+.fab[aria-expanded="true"] svg{transform:rotate(45deg)}
+.create-options{order:-1;display:grid;gap:6px;border-radius:20px;background:var(--surface);padding:7px;box-shadow:0 5px 24px #111b152a;min-width:166px}
+.create-options[hidden]{display:none}
+.create-options button{display:flex;align-items:center;gap:12px;min-height:46px;padding:8px 13px;text-align:left;font-weight:650;color:var(--ink)}
+.create-options button:hover{background:var(--tint)}
+dialog{background:var(--surface);border:0;border-radius:28px;padding:18px 20px}
+@media(max-width:559px){dialog{margin:auto auto 0;width:100%;max-width:none;max-height:calc(100dvh - 16px);border-radius:28px 28px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}}
+fieldset{margin:0;padding:0;border:0;min-width:0}
+legend{font-size:14px;font-weight:750;margin-bottom:5px}
+select{font:inherit;width:100%;min-height:46px;border:1px solid #92866d;border-radius:12px;padding:9px;background:var(--surface);color:inherit}
+input,textarea{background:var(--surface);border-color:#92866d;min-height:46px}
+.field-stack,.rule-box{display:grid;gap:9px}
+.rule-box{background:var(--panel-bg);border-radius:17px;padding:12px}
+.rule-box[hidden],label[hidden],fieldset[hidden]{display:none}
+.inline-check{display:flex;align-items:center;gap:8px;min-height:40px}
+.inline-check input{width:20px;min-height:20px;accent-color:var(--ink)}
+.week-select{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.week-select label{position:relative;display:grid;place-items:center;min-height:41px;border-radius:100px;border:1px solid var(--line);font-size:13px;cursor:pointer}
+.week-select input{opacity:0;position:absolute;inset:0;min-height:0;margin:0;cursor:pointer}
+.week-select label:has(input:checked){background:var(--accent);color:var(--ink);border-color:transparent}
+.week-select label:has(input:focus-visible){outline:2px solid var(--ink)}
+.error{color:#8f282b;font-size:14px}
+.scope-option{display:block;width:100%;text-align:left;min-height:48px;padding:9px 13px;font-weight:650}
+.scope-option:hover{background:var(--tint)}
+.time{min-width:90px}
+@media(prefers-reduced-motion:reduce){.fab svg{transition:none}}
+</style>
+</head>
+<body>
+<div class="frame">
+<header>
+  <div class="tile" aria-hidden="true">03</div>
+  <div><p class="brand">РАБОТА</p><p class="version">0.1.0</p></div>
+</header>
+<main id="view"></main>
+<div class="fab-wrap">
+  <div class="create-controls" id="create-controls">
+    <button class="fab" id="create" aria-label="Создать" aria-expanded="false" aria-controls="create-options">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <div class="create-options" id="create-options" aria-label="Что создать" hidden>
+      <button data-edit="events">Событие</button>
+      <button data-edit="notes">Заметка</button>
+    </div>
+  </div>
+</div>
+<nav id="nav" aria-label="Разделы панели"></nav>
+</div>
+<dialog id="editor" aria-labelledby="editor-title">
+  <div class="dialog-head"><h2 id="editor-title"></h2><button class="quiet" data-close>Закрыть</button></div>
+  <form id="form"></form>
+</dialog>
+<dialog id="scope" aria-labelledby="scope-title">
+  <div class="dialog-head"><h2 id="scope-title">Повторяющееся событие</h2><button class="quiet" data-close>Закрыть</button></div>
+  <div id="scope-options"></div>
+</dialog>
+<div id="status" class="status" role="status" hidden></div>
+<script>
+'use strict';
+const view = document.querySelector('#view');
+const nav = document.querySelector('#nav');
+const editor = document.querySelector('#editor');
+const form = document.querySelector('#form');
+const scopeDialog = document.querySelector('#scope');
+const createButton = document.querySelector('#create');
+const createOptions = document.querySelector('#create-options');
+const status = document.querySelector('#status');
+const icons = {
+  overview:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+  calendar:'<rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7.5 3.5v4m9-4v4m-13 3h17"/>',
+  notes:'<path d="M14 3.5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9l-6-6zM14 3.5v6h6M8 13h8m-8 4h6"/>',
+  prev:'<path d="m14 6-6 6 6 6"/>',
+  next:'<path d="m10 6 6 6-6 6"/>'
+};
+const tabs = {overview:'Обзор', calendar:'Календарь', notes:'Заметки'};
+const icon = name => '<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[name]+'</svg>';
+const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
+const dateKey = date => [date.getFullYear(),date.getMonth()+1,date.getDate()].map(part => String(part).padStart(2,'0')).join('-');
+const fromKey = key => new Date(key+'T12:00:00');
+const format = (date, options) => new Intl.DateTimeFormat('ru-RU',options).format(date);
+let today = dateKey(new Date());
+const humanDate = key => format(fromKey(key),{weekday:'long',day:'numeric',month:'long'});
+const firstOfMonth = date => new Date(date.getFullYear(),date.getMonth(),1,12);
+const storageKey = 'rabota-03-records';
+const weekdayNames = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const periods = {daily:'дн.',weekly:'нед.',monthly:'мес.',yearly:'г.'};
+let records = {events:[],notes:[]};
+let tab = 'overview';
+let selected = today;
+let month = firstOfMonth(fromKey(today));
+let editing = null;
+let statusTimer;
+
+function readRecords() {
+  const raw=localStorage.getItem(storageKey);
+  if(raw===null) return {events:[],notes:[]};
+  const stored=JSON.parse(raw);
+  if(!Array.isArray(stored.events) || !Array.isArray(stored.notes)) throw new Error('Invalid records');
+  return stored;
+}
+function refreshRecords(){
+  try { records=readRecords(); }
+  catch { notify('Не удалось открыть сохранённые записи.'); }
+}
+function refreshDay(){
+  const current=dateKey(new Date());
+  if(current===today) return;
+  if(selected===today){
+    selected=current;
+    month=firstOfMonth(fromKey(current));
+  }
+  today=current;
+  render();
+}
+function go(next){
+  toggleCreate(false);
+  tab=next;
+  render();
+  window.scrollTo(0,0);
+}
+function notify(text){
+  status.textContent=text;
+  status.hidden=false;
+  clearTimeout(statusTimer);
+  statusTimer=setTimeout(()=>{status.hidden=true;},2800);
+}
+function toggleCreate(open) {
+  createOptions.hidden=!open;
+  createButton.setAttribute('aria-expanded',String(open));
+}
+function shiftDate(key, amount) {
+  const date = fromKey(key);
+  date.setDate(date.getDate()+amount);
+  return dateKey(date);
+}
+function dayDifference(a,b) {
+  return Math.round((Date.parse(a+'T12:00:00Z')-Date.parse(b+'T12:00:00Z'))/86400000);
+}
+function weekday(key) {
+  return (fromKey(key).getDay()+6)%7;
+}
+function addMinutes(date,time,amount) {
+  const [hours,minutes] = time.split(':').map(Number);
+  const total = hours*60+minutes+amount;
+  const clock = total%1440;
+  return {date:shiftDate(date,Math.floor(total/1440)),
+    time:[Math.floor(clock/60),clock%60].map(part=>String(part).padStart(2,'0')).join(':')};
+}
+function monthCandidate(year,month,day) {
+  const date = new Date(year,month,day,12);
+  return date.getDate()===day ? dateKey(date) : null;
+}
+function* recurrenceDates(event,through) {
+  const rule=event.rule;
+  const end=rule?.until && rule.until<through ? rule.until : through;
+  if (event.date>end) return;
+  if (!rule) { yield event.date; return; }
+  const limit=rule.count || 730;
+  const step=rule.interval;
+  const first=fromKey(event.date);
+  const firstDay=first.getDate();
+  const firstWeekday=weekday(event.date);
+  const monthLimit=(fromKey(end).getFullYear()-first.getFullYear())*12+fromKey(end).getMonth()-first.getMonth();
+  if (rule.freq==='daily') {
+    for(let i=0;i<limit;i++){
+      const key=shiftDate(event.date,i*step);
+      if(key>end) break;
+      yield key;
+    }
+    return;
+  }
+  let emitted=0;
+  if (rule.freq==='weekly') {
+    const monday=shiftDate(event.date,-firstWeekday);
+    const weekdays=rule.days?.length ? rule.days : [firstWeekday];
+    for(let week=0;emitted<limit;week+=step){
+      if(shiftDate(monday,week*7)>end) break;
+      for(const day of weekdays){
+        const key=shiftDate(monday,week*7+day);
+        if(key<event.date || key>end) continue;
+        yield key;
+        if(++emitted===limit) return;
+      }
+    }
+    return;
+  }
+  const stride=rule.freq==='yearly' ? step*12 : step;
+  for(let offset=0;offset<=monthLimit && emitted<limit;offset+=stride){
+    const base=new Date(first.getFullYear(),first.getMonth()+offset,1,12);
+    const year=base.getFullYear();
+    const monthIndex=base.getMonth();
+    const last=new Date(year,monthIndex+1,0,12);
+    let day=firstDay;
+    if(rule.freq==='monthly' && rule.monthMode==='ordinal'){
+      day=1+(firstWeekday-weekday(dateKey(base))+7)%7+7*Math.floor((firstDay-1)/7);
+    }
+    if(rule.freq==='monthly' && rule.monthMode==='last'){
+      day=last.getDate()-(weekday(dateKey(last))-firstWeekday+7)%7;
+    }
+    const key=monthCandidate(year,monthIndex,day);
+    if(!key || key<event.date || key>end) continue;
+    yield key;
+    emitted++;
+  }
+}
+function occurrences(from,through){
+  return records.events.flatMap(event=>{
+    const duration=dayDifference(event.endDate,event.date);
+    const result=[];
+    for(const key of recurrenceDates(event,through)){
+      const endDate=shiftDate(key,duration);
+      if(endDate<from || event.excluded?.includes(key)) continue;
+      if(!event.allDay && event.end==='00:00' && endDate===from && key<from) continue;
+      result.push({...event,date:key,endDate});
+    }
+    return result;
+  });
+}
+function dateRows(key){
+  return occurrences(key,key).sort((a,b)=>a.start.localeCompare(b.start));
+}
+function timeLabel(event,key){
+  if(event.allDay) return 'Весь день';
+  if(event.date===event.endDate) return event.start+'–'+event.end;
+  if(key===event.date) return 'С '+event.start;
+  if(key===event.endDate) return 'До '+event.end;
+  return 'Весь день';
+}
+function noteRows(limit){
+  return [...records.notes].sort((a,b)=>b.updated-a.updated).slice(0,limit);
+}
+function eventCard(events,key){
+  const rows=events.map(event=>'<button class="row" data-edit="events" data-id="'+esc(event.id)+'" data-occurrence="'+esc(event.date)+'"><span class="time">'+esc(timeLabel(event,key))+'</span><span class="row-copy"><strong>'+esc(event.title)+'</strong>'+(event.rule?'<span class="sub">Повторяется</span>':'')+'</span></button>').join('');
+  return '<div class="card">'+(rows || '<p class="empty">Событий нет</p>')+'</div>';
+}
+function noteCard(notes){
+  return '<div class="card">'+(notes.map(note=>'<button class="row" data-edit="notes" data-id="'+esc(note.id)+'"><span class="row-copy"><strong>'+esc(note.title)+'</strong><span class="sub note-copy">'+esc(note.body || 'Пустая заметка')+'</span></span></button>').join('') || '<p class="empty">Заметок пока нет</p>')+'</div>';
+}
+function overview(){
+  return '<p class="date">'+humanDate(today)+'</p><h1>Сегодня</h1>'+
+    '<section class="section"><div class="section-head"><h2>События на сегодня</h2><button class="link" data-tab="calendar" data-today>Календарь</button></div>'+eventCard(dateRows(today),today)+'</section>'+
+    '<section class="section"><div class="section-head"><h2>Последняя заметка</h2><button class="link" data-tab="notes">Все заметки</button></div>'+noteCard(noteRows(1))+'</section>';
+}
+function calendar(){
+  const start = new Date(month);
+  start.setDate(1-(month.getDay()+6)%7);
+  const gridStart=dateKey(start);
+  const gridEnd=shiftDate(gridStart,41);
+  const shown=occurrences(gridStart,gridEnd);
+  const eventDates=new Set();
+  for(const event of shown){
+    const last=!event.allDay && event.end==='00:00' && event.date!==event.endDate
+      ? shiftDate(event.endDate,-1) : event.endDate;
+    for(let key=event.date<gridStart ? gridStart : event.date;key<=last && key<=gridEnd;key=shiftDate(key,1)){
+      eventDates.add(key);
+    }
+  }
+  const dayButtons = Array.from({length:42},(_,index)=>{
+    const date=new Date(start);
+    date.setDate(start.getDate()+index);
+    const key=dateKey(date);
+    const classes=['day'];
+    if(date.getMonth()!==month.getMonth()) classes.push('muted');
+    if(eventDates.has(key)) classes.push('has-event');
+    return '<button class="'+classes.join(' ')+'" data-day="'+key+'" aria-label="'+humanDate(key)+(eventDates.has(key)?', есть события':'')+'" aria-pressed="'+(key===selected)+'"'+(key===today?' aria-current="date"':'')+'>'+date.getDate()+'<span class="mark"></span></button>';
+  }).join('');
+  return '<h1>Календарь</h1>'+
+    '<section class="section card"><div class="monthbar"><button class="move" data-month="-1" aria-label="Предыдущий месяц">'+icon('prev')+'</button><h2>'+format(month,{month:'long',year:'numeric'})+'</h2><button class="move" data-month="1" aria-label="Следующий месяц">'+icon('next')+'</button></div>'+
+    '<div class="week" aria-hidden="true">'+weekdayNames.map(day=>'<span>'+day+'</span>').join('')+'</div><div class="days">'+dayButtons+'</div></section>'+
+    '<section class="section"><div class="section-head"><h2 class="date">'+humanDate(selected)+'</h2><button class="link" data-today>Сегодня</button></div>'+eventCard(dateRows(selected),selected)+'</section>';
+}
+function notes(){
+  return '<h1>Заметки</h1>'+'<section class="section">'+noteCard(noteRows())+'</section>';
+}
+function render(){
+  nav.innerHTML=Object.entries(tabs).map(([id,label])=>'<button data-tab="'+id+'"'+(id===tab?' aria-current="page"':'')+'><span class="nav-icon">'+icon(id)+'</span>'+label+'</button>').join('');
+  view.innerHTML={overview,calendar,notes}[tab]();
+}
+function repeatOptions(date,active){
+  const first=fromKey(date);
+  const day=first.getDate();
+  const weekdayLong=format(first,{weekday:'long'});
+  const number=Math.floor((day-1)/7);
+  const ordinal=['1-й','2-й','3-й','4-й','5-й'][number];
+  const options={
+    none:'Не повторяется',daily:'Ежедневно',
+    weekly:'Еженедельно · '+weekdayLong,
+    monthly:'Ежемесячно · '+ordinal+' '+weekdayLong,
+    yearly:'Ежегодно · '+format(first,{day:'numeric',month:'long'}),
+    weekdays:'По будням (пн–пт)',custom:'Настроить…'
+  };
+  return Object.entries(options).map(([id,label])=>'<option value="'+id+'"'+(id===active?' selected':'')+'>'+label+'</option>').join('');
+}
+function ruleFields(rule,date){
+  const current=rule ?? {};
+  const ends=current.until?'until':current.count?'count':'never';
+  const days=current.days ?? [weekday(date)];
+  return '<div class="rule-box" id="rule-fields">'+
+    '<div class="fields"><label>Повторять каждые<input type="number" name="interval" min="1" max="999" value="'+(current.interval || 1)+'"></label>'+
+    '<label>Период<select name="frequency">'+Object.entries(periods).map(([id,label])=>'<option value="'+id+'"'+(id===(current.freq || 'weekly')?' selected':'')+'>'+label+'</option>').join('')+'</select></label></div>'+
+    '<fieldset id="repeat-days"><legend>Дни недели</legend><div class="week-select">'+weekdayNames.map((name,index)=>'<label>'+name+'<input type="checkbox" name="weekdays" value="'+index+'"'+(days.includes(index)?' checked':'')+'></label>').join('')+'</div></fieldset>'+
+    '<label id="month-mode">День месяца<select name="monthMode" data-mode="'+esc(current.monthMode || 'date')+'"></select></label>'+
+    '<label>Окончание<select name="ends"><option value="never">Никогда</option><option value="until"'+(ends==='until'?' selected':'')+'>В дату</option><option value="count"'+(ends==='count'?' selected':'')+'>После числа повторов</option></select></label>'+
+    '<label id="end-on">Последний день серии<input type="date" name="until" value="'+esc(current.until || date)+'"></label>'+
+    '<label id="end-count">Количество событий<input type="number" name="count" min="1" max="730" value="'+(current.count || 10)+'"></label></div>';
+}
+function startEndFields(entry,date){
+  const start=entry?.start || '09:00';
+  const suggested=addMinutes(date,start,60);
+  return '<label class="inline-check"><input name="allDay" type="checkbox"'+(entry?.allDay?' checked':'')+'>Весь день</label>'+
+    '<div class="field-stack"><div class="fields"><label>Дата начала<input type="date" name="date" value="'+esc(date)+'" required></label>'+
+    '<label id="start-time">Время с<input type="time" name="start" value="'+esc(start)+'" required></label></div>'+
+    '<div class="fields"><label>Дата окончания<input type="date" name="endDate" value="'+esc(entry?.endDate || suggested.date)+'" required></label>'+
+    '<label id="end-time">Время до<input type="time" name="end" value="'+esc(entry?.end || suggested.time)+'" required></label></div></div>';
+}
+function syncEventFields(){
+  const fields=form.elements;
+  const date=fields.date.value || today;
+  const custom=fields.repeat?.value==='custom';
+  const allDay=fields.allDay.checked;
+  for(const name of ['start','end']){
+    fields[name].disabled=allDay;
+    fields[name].closest('label').hidden=allDay;
+  }
+  if(!fields.repeat) return;
+  fields.repeat.innerHTML=repeatOptions(date,fields.repeat.value);
+  const showWeeks=custom && fields.frequency.value==='weekly';
+  const showMonth=custom && fields.frequency.value==='monthly';
+  const options=form.querySelector('#rule-fields');
+  options.hidden=!custom;
+  for(const group of [form.querySelector('#repeat-days'),form.querySelector('#month-mode'),form.querySelector('#end-on'),form.querySelector('#end-count')]){
+    group.hidden=!(
+      group.id==='repeat-days' ? showWeeks : group.id==='month-mode' ? showMonth :
+      custom && fields.ends.value===(group.id==='end-on'?'until':'count')
+    );
+  }
+  for(const control of options.querySelectorAll('input,select')){
+    control.disabled=Boolean(control.closest('[hidden]'));
+  }
+  const first=fromKey(date);
+  const day=first.getDate();
+  const ordinal=Math.floor((day-1)/7)+1;
+  const weekdayLong=format(first,{weekday:'long'});
+  const modes=[['date',day+'-е число'],['ordinal',weekdayLong+' · '+ordinal+'-й по счёту']];
+  if(shiftDate(date,7).slice(0,7)!==date.slice(0,7)) modes.push(['last','В последний такой день · '+weekdayLong]);
+  const active=fields.monthMode.value || fields.monthMode.dataset.mode;
+  fields.monthMode.innerHTML=modes.map(([id,label])=>'<option value="'+id+'"'+(active===id?' selected':'')+'>'+label+'</option>').join('');
+  fields.until.min=date;
+}
+function eventRule(fields){
+  const preset=fields.repeat?.value || 'none';
+  if(preset==='none') return null;
+  if(preset==='weekdays') return {preset,freq:'weekly',interval:1,days:[0,1,2,3,4]};
+  if(preset!=='custom') return {preset,freq:preset,interval:1,monthMode:'ordinal'};
+  const ends=fields.ends.value;
+  return {preset,freq:fields.frequency.value,interval:Number(fields.interval.value),
+    days:Array.from(form.querySelectorAll('[name="weekdays"]:checked'),input=>Number(input.value)),
+    monthMode:fields.monthMode.value,
+    until:ends==='until'?fields.until.value:null,count:ends==='count'?Number(fields.count.value):null};
+}
+function chooseEditor(kind,id,occurrence){
+  toggleCreate(false);
+  const entry=records[kind].find(item=>item.id===id);
+  if(!entry?.rule){
+    if(!entry) createButton.focus();
+    edit(kind,entry);
+    return;
+  }
+  editing={kind,entry,occurrence};
+  const first=recurrenceDates(entry,occurrence).next().value;
+  document.querySelector('#scope-options').innerHTML=
+    '<button class="scope-option" data-scope="one">Только это событие</button>'+
+    (occurrence!==first?'<button class="scope-option" data-scope="future">Это и следующие события</button>':'')+
+    '<button class="scope-option" data-scope="all">Вся серия</button>';
+  scopeDialog.showModal();
+}
+function edit(kind,entry,scope='all',occurrence){
+  editing={kind,entry,scope,occurrence,endManual:Boolean(entry)};
+  const isEvent=kind==='events';
+  let displayed=entry;
+  if(isEvent && occurrence && scope!=='all'){
+    const offset=dayDifference(occurrence,entry.date);
+    const rule=entry.rule && {...entry.rule};
+    if(rule?.count && scope==='future'){
+      rule.count-=[...recurrenceDates(entry,shiftDate(occurrence,-1))].length;
+    }
+    displayed={...entry,date:occurrence,endDate:shiftDate(entry.endDate,offset),rule};
+  }
+  const date=displayed?.date || (tab==='calendar' ? selected : today);
+  document.querySelector('#editor-title').textContent=isEvent?'Событие':'Заметка';
+  form.innerHTML='<label>Заголовок<input name="title" value="'+esc(displayed?.title)+'" required maxlength="160" autofocus></label>'+
+    (isEvent ? startEndFields(displayed,date)+
+      (scope==='one'?'':'<label>Повтор<select name="repeat">'+repeatOptions(date,displayed?.rule?.preset || 'none')+'</select></label>'+ruleFields(displayed?.rule,date)) :
+      '<label>Текст<textarea name="body">'+esc(displayed?.body)+'</textarea></label>')+
+    '<p class="error" id="form-error" role="alert" hidden></p>'+
+    '<div class="actions">'+(entry?'<button class="quiet danger" type="button" data-delete>Удалить</button>':'<span></span>')+'<button class="primary" type="submit">Сохранить</button></div>';
+  if(isEvent) syncEventFields();
+  editor.showModal();
+}
+function formError(message){
+  const error=form.querySelector('#form-error');
+  error.textContent=message;
+  error.hidden=false;
+}
+function eventValues(fields,title){
+  const date=fields.date.value;
+  const endDate=fields.endDate.value;
+  const allDay=fields.allDay.checked;
+  const start=allDay?'':fields.start.value;
+  const end=allDay?'':fields.end.value;
+  const rule=eventRule(fields);
+  if(endDate<date || (!allDay && endDate===date && end<=start)){
+    formError('Окончание должно быть позже начала.');
+    return null;
+  }
+  if(rule?.preset==='custom'){
+    if(rule.freq==='weekly' && !rule.days.length){
+      formError('Выберите хотя бы один день недели.');
+      return null;
+    }
+    if(fields.ends.value==='until' && !rule.until){
+      formError('Укажите последний день серии.');
+      return null;
+    }
+    if(!rule.interval || (fields.ends.value==='count' && !rule.count)){
+      formError('Укажите интервал и количество событий.');
+      return null;
+    }
+  }
+  const values={title,date,endDate,allDay,start,end,rule};
+  if(rule?.until && recurrenceDates(values,rule.until).next().done){
+    formError('До указанной даты нет ни одного повторения.');
+    return null;
+  }
+  return values;
+}
+function updateEntries(items, values, draft){
+  const {kind,entry,scope,occurrence}=draft;
+  const index=entry ? items.findIndex(item=>item.id===entry.id) : -1;
+  if(entry && (index<0 || JSON.stringify(items[index])!==JSON.stringify(entry))) return false;
+  const newId=()=>globalThis.crypto?.randomUUID?.() ?? String(Date.now());
+  if(entry?.rule && scope==='one'){
+    items[index]={...entry,excluded:[...(entry.excluded || []),occurrence]};
+    if(values) items.push({...values,id:newId(),updated:Date.now()});
+  } else if(entry?.rule && scope==='future'){
+    items[index]={...entry,rule:{...entry.rule,until:shiftDate(occurrence,-1),count:null}};
+    if(values) items.push({...values,id:newId(),updated:Date.now(),
+      excluded:values.date===occurrence ? (entry.excluded || []).filter(key=>key>=occurrence) : []});
+  } else if(values){
+    const sameRule=entry?.date===values.date && JSON.stringify(entry?.rule)===JSON.stringify(values.rule);
+    const record={...values,id:entry?.id || newId(),updated:Date.now()};
+    if(kind==='events' && sameRule) record.excluded=entry.excluded;
+    if(index<0) items.push(record);
+    else items[index]=record;
+  } else if(index>=0){
+    items.splice(index,1);
+  }
+  return true;
+}
+async function commit(values){
+  const draft=editing;
+  if(draft.pending) return;
+  draft.pending=true;
+  const buttons=editor.querySelectorAll('button');
+  buttons.forEach(button=>{button.disabled=true;});
+  let changed=false;
+  try {
+    const write=()=>{
+      const snapshot=readRecords();
+      if(!updateEntries(snapshot[draft.kind],values,draft)){
+        records=snapshot;
+        return;
+      }
+      localStorage.setItem(storageKey,JSON.stringify(snapshot));
+      records=snapshot;
+      changed=true;
+    };
+    if(navigator.locks) await navigator.locks.request(storageKey,write);
+    else write();
+  } catch {
+    formError('Браузер не смог сохранить изменения. Попробуйте ещё раз.');
+    return;
+  } finally {
+    draft.pending=false;
+    buttons.forEach(button=>{button.disabled=false;});
+  }
+  if(!changed){
+    render();
+    formError('Запись уже изменилась в другом окне. Откройте её заново.');
+    return;
+  }
+  if(values && draft.kind==='events' && tab==='calendar'){
+    selected=draft.scope==='all' && draft.occurrence ? draft.occurrence :
+      (recurrenceDates(values,shiftDate(values.date,3660)).next().value || values.date);
+    month=firstOfMonth(fromKey(selected));
+  }
+  editor.close();
+  render();
+  notify(values ? 'Сохранено' : 'Удалено');
+}
+form.addEventListener('submit',event=>{
+  event.preventDefault();
+  const title=form.elements.title.value.trim();
+  if(!title){ formError('Введите заголовок.'); return; }
+  const values=editing.kind==='events' ? eventValues(form.elements,title) : {title,body:form.elements.body.value};
+  if(values) commit(values);
+});
+form.addEventListener('input',event=>{
+  form.querySelector('#form-error').hidden=true;
+  const fields=form.elements;
+  if(editing.kind!=='events') return;
+  const name=event.target.name;
+  if(name==='end' || name==='endDate') editing.endManual=true;
+  if((name==='date' || name==='start') && !editing.endManual && fields.date.value && fields.start.value){
+    const suggested=fields.allDay.checked ? {date:fields.date.value,time:fields.end.value} : addMinutes(fields.date.value,fields.start.value,60);
+    fields.endDate.value=suggested.date;
+    fields.end.value=suggested.time;
+  }
+  if(name==='date' || name==='allDay' || name==='repeat' || name==='frequency' || name==='ends') syncEventFields();
+});
+document.addEventListener('click',event=>{
+  if(!event.target.closest('#create-controls')) toggleCreate(false);
+  const button=event.target.closest('button');
+  if(!button) return;
+  const {tab:next,close,edit:kind,id,occurrence,scope,month:offset,day,today:jump,delete:remove}=button.dataset;
+  if(button===createButton){ toggleCreate(createOptions.hidden); return; }
+  if(close!==undefined){ button.closest('dialog').close(); return; }
+  if(jump!==undefined){
+    selected=today;
+    month=firstOfMonth(fromKey(today));
+  }
+  if(next){ go(next); return; }
+  if(kind){ chooseEditor(kind,id,occurrence); return; }
+  if(scope){
+    const pending=editing;
+    scopeDialog.close();
+    edit(pending.kind,pending.entry,scope,pending.occurrence);
+    return;
+  }
+  if(remove!==undefined){ commit(null); return; }
+  if(offset){
+    month=new Date(month.getFullYear(),month.getMonth()+Number(offset),1,12);
+    selected=dateKey(month);
+  }
+  if(day){
+    selected=day;
+    month=firstOfMonth(fromKey(day));
+  }
+  if(offset || day || jump!==undefined) render();
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape' && !createOptions.hidden){
+    toggleCreate(false);
+    createButton.focus();
+  }
+});
+editor.addEventListener('cancel',event=>{
+  if(editing?.pending) event.preventDefault();
+});
+window.addEventListener('storage',event=>{
+  if(event.key!==storageKey && event.key!==null) return;
+  refreshRecords();
+  render();
+});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden) refreshDay();
+});
+window.addEventListener('focus',refreshDay);
+setInterval(refreshDay,60000);
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('Offline setup:',error));
+}
+refreshRecords();
+createOptions.querySelector('[data-edit="events"]').insertAdjacentHTML('afterbegin',icon('calendar'));
+createOptions.querySelector('[data-edit="notes"]').insertAdjacentHTML('afterbegin',icon('notes'));
+render();
+</script>
+</body>
+</html>
